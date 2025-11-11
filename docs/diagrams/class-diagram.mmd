@@ -1,0 +1,134 @@
+%% UML Class Diagram – Barangay Santol Document Issuance System (Option B)
+%% Shows key entities, services, and labeled relationships with multiplicities
+
+classDiagram
+  %% Entities
+  class User {
+    +int userId
+    +string username
+    +string passwordHash
+    +string fullName
+    +string role
+    +bool isActive
+    +datetime lastLogin
+    +login(username, password) bool
+    +logout() void
+  }
+
+  class DocumentIssuanceRecord {
+    +int documentId
+    +string requesterName
+    +string requesterAddress
+    +string purpose
+    +string purposeCategory
+    +string documentType
+    +string orNumber
+    +string status
+    +string correctionReason
+    +datetime issuanceDateTime
+    +create() void
+    +edit(correctionReason) void
+    +reprint() void
+  }
+
+  class DocumentArtifact {
+    +int artifactId
+    +int versionNumber
+    +string fileName
+    +string filePath
+    +string fileHash
+    +string cloudFileId
+    +string syncStatus
+  }
+
+  class BackupLog {
+    +int backupId
+    +string backupType
+    +string backupScope
+    +string status
+    +string errorMessage
+    +datetime startedAt
+    +datetime endedAt
+  }
+
+  class ActivityLog {
+    +int logId
+    +string actionCode
+    +string entityType
+    +int entityId
+    +string remarks
+    +datetime timestamp
+  }
+
+  %% Services
+  class AuthService {
+    +login(username, password) bool
+  }
+
+  class PdfService {
+    +generate(issuance: DocumentIssuanceRecord) string
+  }
+
+  class DocumentRepository {
+    +saveTemplate(file) bool
+    +getTemplate(documentType) string
+    +listTemplates() List
+  }
+
+  class BackupService {
+    +queueLocal(artifact: DocumentArtifact) void
+    +performLocalBackup(artifact: DocumentArtifact) bool
+    +recordLog(log: BackupLog) void
+    +configure(settings) void
+  }
+
+  class CloudSyncService {
+    +upload(artifact: DocumentArtifact) bool
+    +retryQueued() void
+  }
+
+  class IssuanceService {
+    +createIssuance(data) DocumentIssuanceRecord
+    +reprint(documentId) DocumentArtifact
+    +editIssuance(documentId, correctionReason) DocumentIssuanceRecord
+    +archive(documentId, userId) bool
+    +restore(documentId, userId) bool
+  }
+
+  class ReportService {
+    +getSummaryByType(month) Map
+    +getMonthlyIssuanceLog(month) List
+    +getAuditTrail(filters) List
+  }
+  class AdminService {
+    +createUser(data) User
+    +deactivateUser(userId) bool
+    +assignRole(userId, role) bool
+    +configureRetention(policy) bool
+    +manageTemplate(file) bool
+  }
+
+  %% Relationships (with multiplicities and labels)
+  User "1" --> "0..*" DocumentIssuanceRecord : issued_by
+  DocumentIssuanceRecord "1" *-- "0..*" DocumentArtifact : contains
+  User "1" --> "0..*" DocumentArtifact : added_by
+  User "1" --> "0..*" BackupLog : triggered_by
+  User "1" --> "0..*" ActivityLog : performs
+
+  BackupService --> BackupLog : writes
+  CloudSyncService --> BackupLog : updates
+  IssuanceService --> DocumentIssuanceRecord : manages
+  IssuanceService --> DocumentArtifact : creates
+
+  %% Dependencies between services
+  IssuanceService ..> PdfService : uses
+  IssuanceService ..> BackupService : uses
+  BackupService ..> CloudSyncService : uses
+  ReportService ..> DocumentIssuanceRecord : reads
+  ReportService ..> ActivityLog : reads
+  AuthService ..> User : verifies
+  AdminService ..> User : manages
+  AdminService ..> BackupService : configures
+  AdminService ..> DocumentIssuanceRecord : archives/restores
+  AdminService ..> DocumentRepository : template mgmt
+  IssuanceService ..> DocumentRepository : uses template

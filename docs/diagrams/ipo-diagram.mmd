@@ -1,0 +1,66 @@
+%% Barangay Santol Document Issuance System - IPO Diagram (Mermaid)
+%% Privacy: transaction-bound data only; no resident master table retained beyond issuance records.
+%% Backup: automatic local backup and opportunistic cloud sync via Google Drive API.
+
+flowchart LR
+
+  subgraph Input
+    I1["Secretary credentials"]
+    A1["System Admin credentials"]
+    I2["Document type (Certificate, Clearance, Indigency)"]
+    I3["Purpose of request"]
+    I4["Requester details (per issuance only)"]
+    I5["Officer-in-charge"]
+    I6["Correction/amendment reason (when applicable)"]
+    I7["Consent/acknowledgment"]
+  end
+
+  subgraph Process
+    P1["Authenticate user"]
+    P2["Capture & validate issuance data"]
+    P3["Select template & generate PDF"]
+    P4["Assign issuance ID & store metadata (IssuanceRecord)"]
+    P5["Save PDF artifact & compute hash"]
+    P6["Auto local backup (write to backup folder)"]
+    P7["Queue cloud sync; retry when online (Google Drive, TLS)"]
+    P8["Write audit log; notify status/errors"]
+    P9["Admin: Manage users & access"]
+    P10["Admin: Archive/Restore documents (no hard delete)"]
+    P11["Admin: Configure backup & purge residents per policy"]
+  end
+
+  subgraph Output
+    O1["Printed/saved official document (PDF)"]
+    O2["Stored issuance record + artifact reference & hash"]
+    O3["Backup status notifications (local/cloud)"]
+    O4["Cloud sync status or 'queued for sync'"]
+    O5["Audit log entries (user/admin actions)"]
+    O6["Reports & statistics"]
+    O7["Archived documents (restorable)"]
+  end
+
+  I1 --> P1
+  A1 --> P1
+  I2 --> P2
+  I3 --> P2
+  I4 --> P2
+  I5 --> P2
+  I6 --> P2
+  I7 --> P2
+  P1 --> P2
+  P2 --> P3
+  P3 --> P4
+  P4 --> P5
+  P5 --> P6
+  P6 --> P7
+  P7 --> P8
+  P9 --> P8
+  P10 --> O7
+  P11 --> P8
+
+  P3 --> O1
+  P4 --> O2
+  P6 --> O3
+  P7 --> O4
+  P8 --> O5
+  P4 --> O6

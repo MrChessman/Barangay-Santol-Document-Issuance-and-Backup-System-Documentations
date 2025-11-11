@@ -1,0 +1,90 @@
+%% Use Case Diagram (Mermaid approximation) – Barangay Santol Document Issuance System
+%% Notes: Mermaid lacks native use-case; we approximate with flowchart + ovals and labels.
+
+flowchart LR
+  %% Actors
+  SEC([Barangay Secretary]):::actor
+  ADMIN([System Administrator]):::actor
+  SCH([System Scheduler]):::actor
+
+  %% System boundary
+  subgraph SYS[System Boundary]
+    UC_Login((Login)):::uc
+    UC_Logout((Logout)):::uc
+
+    UC_Issue((Issue Document)):::uc
+    UC_GenPDF((Generate PDF)):::uc
+    UC_SaveIss((Save Issuance Record)):::uc
+    UC_QueueLocal((Queue Local Backup)):::uc
+    UC_Reprint((Reprint Document)):::uc
+    UC_Edit((Edit/Correct Issuance)):::uc
+
+    UC_ViewRecords((View/Retrieve Records)):::uc
+
+    UC_Reports((View/Print Reports)):::uc
+    UC_Filter((Filter by Date/Type)):::uc
+    UC_Export((Export CSV/PDF)):::uc
+
+  UC_BackupStatus((View Backup Status/Alerts)):::uc
+  UC_ConfigBackup((Configure Backup Settings)):::uc
+  UC_GDriveAuth((Connect Google Drive)):::uc
+
+  UC_AdminUsers((Manage Users & Roles)):::uc
+  UC_AdminLogs((View/Audit System Logs)):::uc
+  UC_AdminArchive((Archive Document)):::uc
+  UC_AdminRestore((Restore Document)):::uc
+  UC_AdminTemplates((Manage Templates)):::uc
+  UC_AdminRetention((Configure Retention Policy)):::uc
+
+    UC_CloudSync((Cloud Sync Backup)):::uc
+  end
+
+  %% Actor associations
+  SEC -- uses --> UC_Login
+  SEC -- uses --> UC_Logout
+  SEC -- uses --> UC_Issue
+  SEC -- uses --> UC_ViewRecords
+  SEC -- uses --> UC_Reprint
+  SEC -- uses --> UC_Edit
+  SEC -- uses --> UC_Reports
+  SEC -- uses --> UC_BackupStatus
+  SEC -- uses --> UC_ConfigBackup
+  SEC -- uses --> UC_GDriveAuth
+
+  ADMIN -- uses --> UC_AdminUsers
+  ADMIN -- uses --> UC_AdminLogs
+  ADMIN -- uses --> UC_AdminArchive
+  ADMIN -- uses --> UC_AdminRestore
+  ADMIN -- uses --> UC_ConfigBackup
+  ADMIN -- uses --> UC_GDriveAuth
+  ADMIN -- uses --> UC_AdminTemplates
+  ADMIN -- uses --> UC_AdminRetention
+
+  SCH -- triggers --> UC_CloudSync
+
+  %% include / extend labels (as annotated edges)
+  UC_Issue -- «include» --> UC_GenPDF
+  UC_Issue -- «include» --> UC_SaveIss
+  UC_Issue -- «include» --> UC_QueueLocal
+
+  UC_Reports -- «include» --> UC_Filter
+  UC_Reports -- «include» --> UC_Export
+
+  UC_Edit -- «extend» --> UC_Issue
+  UC_Reprint -- «extend» --> UC_Issue
+
+  UC_QueueLocal -- «include» --> UC_CloudSync
+
+  UC_ConfigBackup -- «include» --> UC_GDriveAuth
+  UC_AdminArchive -- «extend» --> UC_Issue
+  UC_AdminRestore -- «extend» --> UC_Issue
+
+  %% Styles
+  classDef actor fill:#f0f8ff,stroke:#1d70b8,stroke-width:1px;
+  classDef uc fill:#fff,stroke:#111,stroke-width:1px,rx:40,ry:40;
+
+  %% Legend
+  subgraph Legend
+    LEG1["«include» = mandatory subflow reused by the base use case"]
+    LEG2["«extend» = optional/conditional behavior that augments a base use case"]
+  end

@@ -1,0 +1,72 @@
+%% DFD Level 0 - Barangay Santol Document Issuance & Backup System
+%% External Entity: Secretary (current sole user). Future System Administrator optional.
+%% Data Stores: D1 User Accounts; D2 Issuance Records & Artifacts; D3 System Logs; D4 Backup Archive (local + cloud sync queue).
+
+flowchart LR
+  %% External Entities
+  SEC([Secretary])
+  ADMIN([System Administrator])
+
+  %% Processes
+  P1[[1.0 Authenticate User]]
+  P2[[2.0 Issue / Manage Document]]
+  P3[[3.0 Perform Backup & Cloud Sync Queue]]
+  P4[[4.0 Generate Reports]]
+  P5[[5.0 Manage Users, Roles & Logs]]
+  P6[[6.0 Archive / Restore Document]]
+  P7[[7.0 Configure Backup & Cloud Settings]]
+
+  %% Data Stores
+  D1[(D1 User Account Data)]
+  D2[(D2 Issuance Records & Artifacts)]
+  D3[(D3 System Logs)]
+  D4[(D4 Backup Archive / Sync Queue)]
+  D5[(D5 System Settings)]
+
+  %% Flows
+  SEC -- Login Credentials --> P1
+  P1 -- Access Granted --> SEC
+  P1 -- Validate / Read --> D1
+
+  SEC -- Document Request + Requester Details --> P2
+  P2 -- Store Document Data --> D2
+  P2 -- Retrieve for Reprint/Edit --> D2
+  P2 -- Log Actions --> D3
+  P2 -- Print Command --> PRN
+
+  PRN([Printer])
+  PRN -- Printed Output --> SEC
+
+  P3 -- Read Issuance Metadata & Artifacts --> D2
+  P3 -- Write Backup Data / Queue --> D4
+  P3 -- Log Backup Events --> D3
+  P3 -- Status / Alerts --> SEC
+
+  SEC -- View Logs / Reports --> P4
+  P4 -- Read Stats --> D2
+  P4 -- Read Logs --> D3
+  P4 -- Reports / Insights --> SEC
+
+  %% Admin flows
+  ADMIN -- Manage Users & Roles --> P5
+  P5 -- Update / Read --> D1
+  P5 -- Read / Review --> D3
+
+  ADMIN -- Archive / Restore Request --> P6
+  P6 -- Read / Update Status --> D2
+  P6 -- Log Actions --> D3
+
+  ADMIN -- Configure Backup / Cloud --> P7
+  P7 -- Update Settings --> D5
+  P7 -- Read / Update --> D4
+
+  %% Cloud Sync (implicitly within P3)
+  CLOUD[(Google Drive API)]
+  P3 -- Encrypted Upload --> CLOUD
+  CLOUD -- Sync Result / Error --> P3
+  P7 -- OAuth / Connect --> CLOUD
+  CLOUD -- Token / Result --> P7
+
+  %% Notes
+  classDef external fill:#f0f8ff,stroke:#1d70b8,stroke-width:1px;
+  class SEC,ADMIN,PRN,CLOUD external;
